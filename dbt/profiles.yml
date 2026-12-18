@@ -1,0 +1,13 @@
+# dbt reads the Delta tables straight from the lake with DuckDB (no extra Spark server needed)
+# and materialises the marts into a small DuckDB file.
+lakehouse:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', 'target/lakehouse.duckdb') }}"
+      threads: 1   # the delta source loader is not thread-safe; 2+ threads fail intermittently
+      settings:
+        TimeZone: UTC
+      plugins:
+        - module: delta
