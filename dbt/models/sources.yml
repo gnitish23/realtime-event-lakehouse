@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: lake
+    description: Delta tables written by the Spark streaming job (and corrected by the backfill DAG).
+    meta:
+      plugin: delta
+    tables:
+      - name: silver_orders
+        meta:
+          delta_table_path: "{{ env_var('LAKE_PATH', var('lake_path')) }}/tables/silver_orders"
+      - name: quarantine_events
+        meta:
+          delta_table_path: "{{ env_var('LAKE_PATH', var('lake_path')) }}/tables/quarantine_events"
+      - name: gold_revenue_per_minute
+        meta:
+          delta_table_path: "{{ env_var('LAKE_PATH', var('lake_path')) }}/tables/gold_revenue_per_minute"
+      - name: gold_payments_per_minute
+        meta:
+          delta_table_path: "{{ env_var('LAKE_PATH', var('lake_path')) }}/tables/gold_payments_per_minute"
+      - name: gold_page_views_per_minute
+        meta:
+          delta_table_path: "{{ env_var('LAKE_PATH', var('lake_path')) }}/tables/gold_page_views_per_minute"

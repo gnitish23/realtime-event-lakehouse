@@ -1,0 +1,24 @@
+name: lakehouse_analytics
+version: "1.0.0"
+config-version: 2
+profile: lakehouse
+
+model-paths: ["models"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  lake_path: "/lakehouse"        # overridden by the LAKE_PATH environment variable
+  reconcile_severity: warn       # the Airflow DAG sets this to "error" after a backfill
+  start_date: null               # optional YYYY-MM-DD, limits the reconciliation to a range
+  end_date: null                 # optional YYYY-MM-DD, inclusive
+
+models:
+  lakehouse_analytics:
+    staging:
+      # tables, not views: the source loader registers the Delta tables per dbt invocation, so a
+      # view would be unreadable by a later `dbt test` process (the DAG runs them as separate tasks)
+      +materialized: table
+    marts:
+      +materialized: table

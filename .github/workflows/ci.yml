@@ -23,3 +23,44 @@ jobs:
       - run: python -m pytest -q
       - name: Validate docker-compose file
         run: docker compose config -q
+
+  dbt:
+    runs-on: ubuntu-latest
+    env:
+      LAKE_PATH: /tmp/lake
+      DBT_DUCKDB_PATH: /tmp/lake/analytics.duckdb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements-dbt.txt
+      - name: dbt run and test on a consistent sample lake
+        run: |
+          python scripts/make_sample_lake.py --out /tmp/lake
+          cd dbt
+          dbt run --profiles-dir .
+          dbt test --profiles-dir . --vars '{reconcile_severity: error}'
+      - name: Reconciliation test must catch a late event that gold is missing
+        run: |
+          python scripts/make_sample_lake.py --out /tmp/lake --inject-late
+          cd dbt
+          dbt run --profiles-dir .
+          if dbt test --profiles-dir . --vars '{reconcile_severity: error}'; then
+            echo "expected assert_gold_revenue_matches_silver to fail"; exit 1
+          fi
+
+  airflow-dag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install "apache-airflow==2.9.3" pytest \
+            --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.9.3/constraints-3.11.txt"
+      - run: python -m pytest tests/test_dag.py -q
+        env:
+          AIRFLOW__CORE__LOAD_EXAMPLES: "false"

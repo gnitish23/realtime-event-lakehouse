@@ -33,6 +33,16 @@ Use this to explain the project in your own words. Replace anything that differs
 
 **What went wrong while building it / what would you improve?** (Use your own real experience here. Typical honest answers: small-file growth from short triggers, tuning the watermark to balance latency and completeness, and adding schema registry and alerting.)
 
+**Why a batch backfill if you already stream?** Streaming gold is append-only with a 2-minute watermark, so events later than that never reach gold, and a duplicate arriving after the silver watermark can slip through. The Airflow DAG recomputes gold from silver in batch (exact dedup, no watermark), and replaces only the affected windows with Delta `replaceWhere`. Re-running a day gives the same result, so the job is idempotent.
+
+**Why `replaceWhere` and not MERGE?** Gold is keyed by time window, so replacing a whole time range is simple and cheap. MERGE would be row-level and costs more; it is the better choice if corrections are sparse.
+
+**What do the dbt tests check?** Not-null and uniqueness on window keys, accepted values for payment status, no negative or empty metrics, one-minute windows, a success rate between 0 and 1, and a reconciliation test: gold revenue per minute must equal revenue recomputed from deduplicated silver. The reconciliation test fails the DAG after a backfill, and only warns on a streaming-only lake, where late events are legitimately missing.
+
+**Why DuckDB for dbt?** It reads the Delta tables directly, so validation needs no extra Spark server. In production the same models would run on Spark, Databricks or a warehouse.
+
+**Why are Spark and dbt in their own virtualenvs in the Airflow image?** Airflow pins many dependencies; separate environments avoid conflicts, and the DAG simply shells out to each tool.
+
 **Streaming vs batch trade-offs?** Lower latency and continuous results, at the cost of state management, late-data handling and harder debugging.
 
 ## Numbers to collect from your own runs (for the resume)
@@ -41,3 +51,4 @@ Use this to explain the project in your own words. Replace anything that differs
 - Typical micro-batch duration (Spark UI)
 - Total records processed, duplicates removed, records quarantined
 - Gold latency (event time to row available)
+- Backfill results: `rows_before` / `rows_after` per gold table from the `backfill_gold` task log, and the DAG run duration (see [backfill-benchmark.md](backfill-benchmark.md))

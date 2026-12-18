@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: stg_revenue_per_minute
+    description: Gold per-minute revenue, one row per window.
+    columns:
+      - name: window_start
+        tests: [not_null, unique]
+      - name: orders
+        tests: [not_null]
+      - name: revenue
+        tests: [not_null]
+
+  - name: stg_payments_per_minute
+    description: Gold per-minute payments, one row per window and status.
+    columns:
+      - name: window_start
+        tests: [not_null]
+      - name: status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["success", "failed"]
+
+  - name: stg_page_views_per_minute
+    columns:
+      - name: window_start
+        tests: [not_null]
+      - name: page
+        tests: [not_null]
+
+  - name: stg_silver_orders
+    columns:
+      - name: order_id
+        tests: [not_null, unique]
+
+  - name: mart_daily_revenue
+    description: Orders, units and revenue per day, with average order value.
+    columns:
+      - name: order_date
+        tests: [not_null, unique]
+      - name: revenue
+        tests: [not_null]
+
+  - name: mart_payment_success_daily
+    description: Payment success rate and successful amount per day.
+    columns:
+      - name: payment_date
+        tests: [not_null, unique]
+
+  - name: mart_data_quality_daily
+    description: Quarantined records per day, topic and reason.
+    columns:
+      - name: topic
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["orders", "payments", "clickstream"]
+      - name: quarantined_records
+        tests: [not_null]

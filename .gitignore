@@ -11,3 +11,9 @@ derby.log
 data/
 *.egg-info/
 .DS_Store
+
+dbt/target/
+dbt/logs/
+*.duckdb
+orchestration/logs/
+dbt/.user.yml

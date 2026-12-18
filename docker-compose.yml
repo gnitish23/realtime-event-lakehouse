@@ -1,6 +1,6 @@
 # Real-Time Event Streaming Lakehouse: local stack
 #   kafka (KRaft)  ->  producer  ->  spark-app (bronze/silver/gold Delta tables)
-# Kafka UI: http://localhost:8080      Spark UI: http://localhost:4040
+# Kafka UI: http://localhost:8080      Spark UI: http://localhost:4040      Airflow UI: http://localhost:8081
 
 services:
   kafka:
@@ -87,6 +87,23 @@ services:
     volumes:
       - lakehouse_data:/lakehouse
     restart: on-failure
+
+  airflow:
+    build:
+      context: .
+      dockerfile: docker/airflow.Dockerfile
+    depends_on:
+      - spark-app
+    environment:
+      LAKE_PATH: /lakehouse
+      SPARK_DRIVER_MEMORY: ${AIRFLOW_SPARK_DRIVER_MEMORY:-1g}
+    ports:
+      - "8081:8080"
+    volumes:
+      - lakehouse_data:/lakehouse
+      - ./orchestration/dags:/opt/airflow/dags
+      - ./src:/opt/project/src
+      - ./dbt:/opt/project/dbt
 
 volumes:
   lakehouse_data:
